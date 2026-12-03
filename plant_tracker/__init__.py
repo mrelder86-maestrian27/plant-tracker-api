@@ -22,6 +22,7 @@ def create_app(config_name=None):
     )
 
     db.init_app(app)
+    from . import models
     migrate.init_app(app, db)
 
     from .simple import simple_bp
