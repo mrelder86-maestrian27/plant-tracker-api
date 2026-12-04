@@ -20,6 +20,8 @@ def token_required(fn):
                 algorithms=["HS256"],
             )
             g.user_id = int(payload["sub"])
+        except jwt.ExpiredSignatureError:
+            return jsonify({"error": "Token expired"}), 401
         except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
             return jsonify({"error": "Unauthorized"}), 401
 
