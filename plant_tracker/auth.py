@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 import jwt
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
-
+from .auth_helpers import token_required
 from .extensions import db
 from .models import User
 
@@ -91,3 +91,49 @@ def login():
     )
 
     return jsonify({"access_token": token}), 200
+
+@auth_bp.route("/me", methods=["GET"])
+@token_required
+def get_my_profile():
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }), 200
+
+@auth_bp.route("/me", methods=["PATCH"])
+@token_required
+def update_my_profile():
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body"}), 400
+
+    email = data.get("email")
+    if email is not None:
+        if not isinstance(email, str) or "@" not in email.strip():
+            return jsonify({"error": "Invalid email"}), 400
+
+        cleaned_email = email.strip().lower()
+        existing = User.query.filter(
+            User.email == cleaned_email,
+            User.id != user.id,
+        ).first()
+        if existing:
+            return jsonify({"error": "Email already in use"}), 409
+
+        user.email = cleaned_email
+        db.session.commit()
+
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }), 200
