@@ -19,3 +19,22 @@ class User(db.Model):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+class Plant(db.Model):
+    __tablename__ = "plants"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    species = db.Column(db.String(120), nullable=True)
+    watering_schedule = db.Column(db.String(120), nullable=True)
+    notes = db.Column(db.Text, nullable=True)
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False,
+    )
