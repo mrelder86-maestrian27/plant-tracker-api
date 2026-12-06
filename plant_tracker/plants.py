@@ -64,7 +64,8 @@ def get_plant(plant_id):
     plant = db.session.get(Plant, plant_id)
     if plant is None:
         return jsonify({"error": "Plant not found"}), 404
-
+    if plant.user_id != g.user_id:
+        return jsonify({"error": "Forbidden"}), 403
     return (
         jsonify(
             {
