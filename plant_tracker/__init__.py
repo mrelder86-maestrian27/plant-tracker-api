@@ -27,8 +27,10 @@ def create_app(config_name=None):
 
     from .simple import simple_bp
     from .auth import auth_bp
+    from .plants import plants_bp
 
     app.register_blueprint(simple_bp)
     app.register_blueprint(auth_bp)
-
+    app.register_blueprint(plants_bp)
+    
     return app
