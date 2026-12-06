@@ -58,3 +58,24 @@ def list_plants():
             for plant in plants
         ]
     )
+@plants_bp.get("/plants/<int:plant_id>")
+@token_required
+def get_plant(plant_id):
+    plant = db.session.get(Plant, plant_id)
+    if plant is None:
+        return jsonify({"error": "Plant not found"}), 404
+
+    return (
+        jsonify(
+            {
+                "id": plant.id,
+                "name": plant.name,
+                "species": plant.species,
+                "watering_schedule": plant.watering_schedule,
+                "notes": plant.notes,
+                "user_id": plant.user_id,
+                "created_at": plant.created_at.isoformat(),
+            }
+        ),
+        200,
+    )
