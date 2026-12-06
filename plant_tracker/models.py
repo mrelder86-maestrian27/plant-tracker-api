@@ -19,7 +19,8 @@ class User(db.Model):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
-
+    plants = db.relationship("Plant", back_populates="user")
+    
 class Plant(db.Model):
     __tablename__ = "plants"
 
@@ -38,3 +39,4 @@ class Plant(db.Model):
         db.ForeignKey("users.id"),
         nullable=False,
     )
+    user = db.relationship("User", back_populates="plants")
