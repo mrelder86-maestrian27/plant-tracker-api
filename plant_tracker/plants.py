@@ -79,3 +79,45 @@ def get_plant(plant_id):
         ),
         200,
     )
+@plants_bp.route("/plants/<int:plant_id>", methods=["PATCH"])
+@token_required
+def update_plant(plant_id):
+    plant = Plant.query.filter_by(id=plant_id, user_id=g.user_id).first()
+    if plant is None:
+        return jsonify({"error": "Plant not found"}), 404
+
+    data = request.get_json(silent=True) or {}
+
+    if "name" in data:
+        plant.name = data["name"]
+    if "species" in data:
+        plant.species = data["species"]
+    if "watering_schedule" in data:
+        plant.watering_schedule = data["watering_schedule"]
+    if "notes" in data:
+        plant.notes = data["notes"]
+
+    db.session.commit()
+
+    return jsonify({
+        "id": plant.id,
+        "name": plant.name,
+        "species": plant.species,
+        "watering_schedule": plant.watering_schedule,
+        "notes": plant.notes,
+        "user_id": plant.user_id,
+        "created_at": plant.created_at.isoformat() if plant.created_at else None,
+    }), 200
+
+
+@plants_bp.route("/plants/<int:plant_id>", methods=["DELETE"])
+@token_required
+def delete_plant(plant_id):
+    plant = Plant.query.filter_by(id=plant_id, user_id=g.user_id).first()
+    if plant is None:
+        return jsonify({"error": "Plant not found"}), 404
+
+    db.session.delete(plant)
+    db.session.commit()
+
+    return jsonify({"message": "Plant deleted"}), 200
