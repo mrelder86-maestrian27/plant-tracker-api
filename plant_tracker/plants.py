@@ -1,4 +1,5 @@
-from flask import Blueprint, g, jsonify, request
+import math
+from flask import Blueprint, request, jsonify, g
 
 from plant_tracker.auth_helpers import token_required
 from plant_tracker.extensions import db
@@ -43,21 +44,43 @@ def create_plant():
 @plants_bp.get("/plants")
 @token_required
 def list_plants():
-    plants = Plant.query.filter_by(user_id=g.user_id).all()
+    try:
+        page = int(request.args.get("page", 1))
+        per_page = int(request.args.get("per_page", 10))
+    except ValueError:
+        return jsonify({"error": "page and per_page must be integers"}), 400
+
+    if page < 1 or per_page < 1:
+        return jsonify({"error": "page and per_page must be positive integers"}), 400
+
+    per_page = min(per_page, 50)
+    offset = (page - 1) * per_page
+
+    base_query = Plant.query.filter_by(user_id=g.user_id).order_by(Plant.id.asc())
+    total = base_query.count()
+    pages = math.ceil(total / per_page) if total > 0 else 0
+    plants = base_query.offset(offset).limit(per_page).all()
+
     return jsonify(
-        [
-            {
-                "id": plant.id,
-                "name": plant.name,
-                "species": plant.species,
-                "watering_schedule": plant.watering_schedule,
-                "notes": plant.notes,
-                "user_id": plant.user_id,
-                "created_at": plant.created_at.isoformat(),
-            }
-            for plant in plants
-        ]
-    )
+        {
+            "items": [
+                {
+                    "id": plant.id,
+                    "name": plant.name,
+                    "species": plant.species,
+                    "watering_schedule": plant.watering_schedule,
+                    "notes": plant.notes,
+                    "user_id": plant.user_id,
+                    "created_at": plant.created_at.isoformat(),
+                }
+                for plant in plants
+            ],
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "pages": pages,
+        }
+    ), 200
 @plants_bp.get("/plants/<int:plant_id>")
 @token_required
 def get_plant(plant_id):
