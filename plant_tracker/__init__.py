@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from flask import Flask
+from flask import Flask, jsonify
 from config import DevelopmentConfig, TestingConfig, ProductionConfig
 from .extensions import db, migrate
 
@@ -32,5 +32,18 @@ def create_app(config_name=None):
     app.register_blueprint(simple_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(plants_bp)
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        return jsonify({"error": "Bad request"}), 400
+    @app.errorhandler(403)
+    def forbidden(error):
+        return jsonify({"error": "Forbidden"}), 403
+    @app.errorhandler(404)
+    def not_found(error):
+        return jsonify({"error": "Not found"}), 404
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        return jsonify({"error": "Internal server error"}), 500
     
     return app

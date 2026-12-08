@@ -83,14 +83,20 @@ def get_plant(plant_id):
 @plants_bp.route("/plants/<int:plant_id>", methods=["PATCH"])
 @token_required
 def update_plant(plant_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return jsonify({"error": "Invalid JSON body"}), 400
+
+    if "name" in data:
+        if not isinstance(data["name"], str) or not data["name"].strip():
+            return jsonify({"error": "Name is required"}), 400
+
     plant = Plant.query.filter_by(id=plant_id, user_id=g.user_id).first()
     if plant is None:
         return jsonify({"error": "Plant not found"}), 404
 
-    data = request.get_json(silent=True) or {}
-
     if "name" in data:
-        plant.name = data["name"]
+        plant.name = data["name"].strip()
     if "species" in data:
         plant.species = data["species"]
     if "watering_schedule" in data:
@@ -110,13 +116,14 @@ def update_plant(plant_id):
         "created_at": plant.created_at.isoformat() if plant.created_at else None,
     }), 200
 
-
 @plants_bp.route("/plants/<int:plant_id>", methods=["DELETE"])
 @token_required
 def delete_plant(plant_id):
     plant = Plant.query.filter_by(id=plant_id, user_id=g.user_id).first()
     if plant is None:
         return jsonify({"error": "Plant not found"}), 404
+    elif plant.user_id != g.user_id:
+        return jsonify({"error": "Not allowed to delete this plant"}), 403
 
     db.session.delete(plant)
     db.session.commit()
