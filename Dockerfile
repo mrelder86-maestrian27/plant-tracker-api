@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD gunicorn --bind 0.0.0.0:${PORT:-8000} "plant_tracker:create_app()"
+CMD flask db upgrade && gunicorn 'plant_tracker:create_app()' --bind 0.0.0.0:${PORT:-8000}
