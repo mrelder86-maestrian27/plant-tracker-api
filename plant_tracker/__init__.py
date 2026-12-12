@@ -46,4 +46,8 @@ def create_app(config_name=None):
     def internal_server_error(error):
         return jsonify({"error": "Internal server error"}), 500
     
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}, 200
+    
     return app
